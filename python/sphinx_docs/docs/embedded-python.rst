@@ -212,8 +212,9 @@ Inserting the wells that matched the condition
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 PYACTION can now use the well name ``'?'``, which means the wells that matched the condition.
-``'?'`` works when the script passes the wells to ``insert_keywords`` with ``matched_wells=[...]``.
-Without ``matched_wells`` it gives an error.
+There are two ways to give these wells to ``insert_keywords``.
+
+The first way is to pass them with the ``matched_wells`` argument:
 
 .. code-block:: python
 
@@ -226,7 +227,27 @@ Without ``matched_wells`` it gives an error.
        """, matched_wells=matched)
        done = True
 
-In this example, ``WU_Q`` is set to 7 for the matched wells only.
+The second way is to set them once in ``opm_embedded.action_matches``.
+Then every ``insert_keywords`` call in this PYACTION run uses them:
+
+.. code-block:: python
+
+   matched = [w for w in wells if summary_state.well_var(w, "WGOR") >= summary_state["FU_GOR2"]]
+   if not done and matched:
+       opm_embedded.action_matches = matched
+       schedule.insert_keywords("""
+       UDQ
+       ASSIGN  WU_Q  '?' 7 /
+       /
+       """)
+       done = True
+
+In both examples, ``WU_Q`` is set to 7 for the matched wells only. The important note for matched wells:
+
+- ``opm_embedded.action_matches`` is reset to an empty list at the start of every PYACTION run.
+- If ``matched_wells`` is given, it is used instead of ``opm_embedded.action_matches`` for that call,
+  also when it is an empty list.
+- If no wells are given, ``'?'`` matches no wells, so the keyword does not change any well.
 
 Computing UDQ values in Python
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
